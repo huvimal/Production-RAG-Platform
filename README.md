@@ -1,172 +1,35 @@
-🚀 Production-Grade RAG Platform
+# RAG over PDF files
 
-Advanced Retrieval • Evaluation • Benchmarking
+Upload a PDF, ask a question in Vietnamese, and compare three ways of finding the right passages.
 
-A production-oriented Retrieval-Augmented Generation (RAG) platform designed to handle complex PDF documents with high accuracy by combining multi-stage retrieval strategies and a built-in evaluation + benchmarking system.
+| Strategy | How it searches |
+| --- | --- |
+| Simple | Embeddings (`all-MiniLM-L6-v2`) in ChromaDB |
+| Hybrid | BM25 and embeddings, merged with Reciprocal Rank Fusion |
+| Hybrid and reranking | The same, then reordered by a cross-encoder (`ms-marco-MiniLM-L-6-v2`) |
 
-This project focuses not only on building a RAG system, but on measuring, comparing, and improving it systematically.
+Answers come from Llama 3.3 70B on Groq and are shown next to the passages they used. The interface is built with Gradio.
 
-🔗 Live Demo
+This was an early learning project. [VietRAG-Bench](https://github.com/huvimal/VietRAG-Bench) is its measured successor, with 100 labelled questions on Vietnam's Labor Code.
 
-https://huvimal-production-rag-platform.hf.space
+## Run it
 
-🎯 Problem Statement
-
-Traditional RAG pipelines often fail in real-world scenarios due to:
-
-❌ Weak keyword matching (misses exact terms)
-
-❌ Pure vector search (semantic drift)
-
-❌ No evaluation → “looks correct but is wrong”
-
-❌ No benchmarking → cannot improve systematically
-
-👉 This project addresses all of the above.
-
-🧠 System Architecture
-
-User Query
-    ↓
-    
-Query Processing
-    ↓
-    
-Retrieval Layer
-    ├── Vector Search (Dense Retrieval)
-    ├── BM25 (Sparse Retrieval)
-    └── Hybrid Fusion (RRF)
-    ↓
-    
-Reranking Layer (Cross-Encoder)
-    ↓
-    
-Context Selection
-    ↓
-    
-LLM Generation (Llama 3.3 via Groq)
-    ↓
-    
-Answer + Citations
-    ↓
-    
-Evaluation (RAGAS)
-
-⚙️ Core Components
-1. Multi-Stage Retrieval
-🔹 Dense Retrieval (Vector Search)
-Embedding-based semantic search
-Handles paraphrasing & intent
-🔹 Sparse Retrieval (BM25)
-Strong keyword matching
-Critical for exact technical terms
-🔹 Hybrid Retrieval (RRF Fusion)
-Combines both signals using Reciprocal Rank Fusion
-Improves recall without sacrificing precision
-
-3. Reranking Layer
-Model: Cross-Encoder
-Purpose:
-Re-score retrieved documents
-Push most relevant chunks to top
-Result:
-Significant boost in precision & answer quality
-
-5. Generation Layer
-LLM: Llama 3.3 (via Groq API)
-Features:
-Context-aware answering
-Source-grounded responses
-Reduced hallucination via strict context injection
-
-7. Evaluation System (RAGAS)
-
-Automated evaluation pipeline using:
-
-Faithfulness
-→ Is the answer grounded in retrieved context?
-Answer Relevancy
-→ Does it answer the question correctly?
-Context Precision
-→ Is retrieved context actually useful?
-
-📊 Benchmark Results
-
-Strategy	Faithfulness	Relevancy	Context Precision
-Simple RAG	   0.850	      0.820	          0.780
-Hybrid Search	0.910	      0.880	          0.850
-Hybrid + Reranking	0.965	  0.940	          0.925
-
-🔍 Key Insight
-Hybrid > Vector-only
-Reranking = biggest performance boost
-Evaluation is mandatory, not optional
-
-🧩 Tech Stack
-Layer	Technology
-LLM	Llama 3.3 (Groq API)
-Embeddings	Sentence Transformers
-Vector DB	ChromaDB
-Retrieval	BM25 + Dense + RRF
-Reranking	Cross-Encoder
-Evaluation	RAGAS
-Backend	Python
-UI	Gradio
-
-
-📁 Project Structure
-.
-├── app.py              # Gradio UI
-├── ingest.py           # PDF processing + chunking + indexing
-├── rag_pipeline.py     # Retrieval + Reranking + Generation
-├── ragas_eval.py       # Evaluation + Benchmarking
-├── benchmark_results.csv
-├── requirements.txt
-└── .env
-
-⚡ Quick Start
-1. Install dependencies
+```bash
 pip install -r requirements.txt
-2. Setup environment
+echo "GROQ_API_KEY=your-key" > .env
+python app.py        # http://127.0.0.1:7860
+```
 
-Create .env file:
-GROQ_API_KEY=your_api_key_here
+## Files
 
-3. Run application
-python app.py
+- `ingest.py`: reads the PDF, splits it into passages and stores the embeddings
+- `rag_pipeline.py`: the three strategies and the answer prompt
+- `evaluation.py`: scores the strategies with RAGAS on your own questions
+- `app.py`: the web page
 
-🧪 Evaluation Workflow
-Define test queries
-Run pipeline (all strategies)
-Collect outputs
-Evaluate with RAGAS
-Export results → benchmark_results.csv
+## Limits
 
-👉 Enables data-driven improvement, not guesswork.
-
-⚖️ Design Trade-offs
-Decision	Trade-off
-Hybrid Search	↑ Accuracy, ↑ Complexity
-Reranking	↑ Precision, ↑ Latency
-Chunk Size	↑ Context quality vs ↓ recall
-Evaluation (RAGAS)	↑ Reliability, ↑ compute cost
-
-🔒 Production Considerations
-Caching embeddings to reduce cost
-Batch retrieval for scalability
-Monitoring hallucination rate
-Logging queries for continuous improvement
-Versioning datasets + benchmarks
-
-🚧 Future Improvements
- Query rewriting (improve retrieval)
- Multi-hop reasoning
- Streaming responses
- Docker + deployment pipeline
- Vector DB scaling (FAISS / Milvus)
- Fine-tuned reranker
- 
-👤 Author
-Lê Mai Vĩnh Hưng
-
-🎯 Focus: AI Engineering • Data Engineering • LLM Systems
+- There are no published accuracy numbers. `evaluation.py` contains two sample questions, which is too few to compare strategies.
+- Both models were trained mainly on English, so search in Vietnamese documents is weaker than it could be.
+- Scanned PDFs are not supported, because there is no OCR.
+- Passages are groups of three lines and do not follow the document's sections.
